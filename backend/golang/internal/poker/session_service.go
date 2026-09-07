@@ -213,14 +213,18 @@ func (s *SessionService) expireUsers() {
 		for _, session := range s.store.List() {
 			session.Mutex().Lock()
 
+			var usersToDelete []UserId
 			for _, user := range session.Users {
 				if time.Since(user.LastActive).Seconds() > UserExpirationSec && user.Active {
 					s.infoLog.Printf("[%v] expire user: %+v\n", session.Id, user)
 					user.Active = false
 
-					delete(session.Users, user.Id)
+					usersToDelete = append(usersToDelete, user.Id)
 					//TODO check whether session votes must be shown/all active users voted
 				}
+			}
+			for _, userId := range usersToDelete {
+				delete(session.Users, userId)
 			}
 
 			session.Mutex().Unlock()

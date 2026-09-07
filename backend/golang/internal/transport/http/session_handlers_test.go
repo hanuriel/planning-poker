@@ -97,22 +97,38 @@ func TestCreateSession(t *testing.T) {
 	}
 }
 
-func TestCheckSessionExists_Found(t *testing.T) {
+func TestGetSessionById_Found(t *testing.T) {
 	srv := newTestServer(t)
 	session := createSession(t, srv)
+	user := joinSession(t, srv, session.Id, "Alice")
 
-	resp, err := http.Get(fmt.Sprintf("%s/api/sessions/%d?userId=%d", srv.URL, session.Id, poker.UserId(42)))
+	resp, err := http.Get(fmt.Sprintf("%s/api/sessions/%d?userId=%d", srv.URL, session.Id, user.Id))
 	if err != nil {
 		t.Fatalf("GET: %v", err)
 	}
 	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusOK {
-		t.Errorf("checkSessionExists() status = %d, want %d", resp.StatusCode, http.StatusOK)
+		t.Errorf("getSessionById() status = %d, want %d", resp.StatusCode, http.StatusOK)
 	}
 }
 
-func TestCheckSessionExists_NotFound(t *testing.T) {
+func TestGetSessionById_UserNotFound(t *testing.T) {
+	srv := newTestServer(t)
+	session := createSession(t, srv)
+
+	resp, err := http.Get(fmt.Sprintf("%s/api/sessions/%d?userId=999999", srv.URL, session.Id))
+	if err != nil {
+		t.Fatalf("GET: %v", err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusNotFound {
+		t.Errorf("getSessionById() status = %d, want %d", resp.StatusCode, http.StatusNotFound)
+	}
+}
+
+func TestGetSessionById_NotFound(t *testing.T) {
 	srv := newTestServer(t)
 
 	resp, err := http.Get(srv.URL + "/api/sessions/999999?userId=999999")
@@ -122,11 +138,11 @@ func TestCheckSessionExists_NotFound(t *testing.T) {
 	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusNotFound {
-		t.Errorf("checkSessionExists() status = %d, want %d", resp.StatusCode, http.StatusNotFound)
+		t.Errorf("getSessionById() status = %d, want %d", resp.StatusCode, http.StatusNotFound)
 	}
 }
 
-func TestCheckSessionExists_BadRequest(t *testing.T) {
+func TestGetSessionById_BadRequest(t *testing.T) {
 	srv := newTestServer(t)
 
 	resp, err := http.Get(srv.URL + "/api/sessions/not-a-number")
@@ -136,7 +152,7 @@ func TestCheckSessionExists_BadRequest(t *testing.T) {
 	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusBadRequest {
-		t.Errorf("checkSessionExists() status = %d, want %d", resp.StatusCode, http.StatusBadRequest)
+		t.Errorf("getSessionById() status = %d, want %d", resp.StatusCode, http.StatusBadRequest)
 	}
 }
 
