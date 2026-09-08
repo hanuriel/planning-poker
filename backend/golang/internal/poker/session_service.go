@@ -89,6 +89,7 @@ func (s *SessionService) Vote(sessionId SessionId, vote *VoteRequest) error {
 	}
 
 	session.Votes[user.Id] = vote.Vote
+	s.UpdateUserActiveness(sessionId, user)
 
 	if s.allVotesObtained(session) {
 		session.VotesHidden = false
@@ -111,7 +112,7 @@ func (s *SessionService) allVotesObtained(session *Session) bool {
 
 	activeUsersVotesCount := 0
 	for userId := range session.Votes {
-		if session.Users[userId].Active {
+		if u, ok := session.Users[userId]; ok && u.Active {
 			activeUsersVotesCount++
 		}
 	}
@@ -214,6 +215,7 @@ func (s *SessionService) expireUsers() {
 			session.Mutex().Lock()
 
 			var usersToDelete []UserId
+
 			for _, user := range session.Users {
 				if time.Since(user.LastActive).Seconds() > UserExpirationSec && user.Active {
 					s.infoLog.Printf("[%v] expire user: %+v\n", session.Id, user)
@@ -225,8 +227,12 @@ func (s *SessionService) expireUsers() {
 			}
 			for _, userId := range usersToDelete {
 				delete(session.Users, userId)
+				//delete(session.Votes, userId)
+				// otherwise expired users votes can flicker w/ reconnections
+				// if decided to change, re-enable session_service_expire_test
 			}
 
+			//TODO consider defer instead
 			session.Mutex().Unlock()
 		}
 	}

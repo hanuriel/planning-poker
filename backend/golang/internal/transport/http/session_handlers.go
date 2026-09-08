@@ -52,11 +52,13 @@ func (app *Application) getSessionById(w http.ResponseWriter, r *http.Request) {
 		app.badRequest(w)
 		return
 	}
-	_, ok := session.Users[userId]
+
+	user, ok := session.Users[userId]
 	if !ok {
 		app.notFound(w)
 		return
 	}
+	app.sessionService.UpdateUserActiveness(sessionId, user)
 
 	maskedSession := app.sessionService.GetMaskedSessionForUser(*session, userId)
 	err = json.NewEncoder(w).Encode(maskedSession)
